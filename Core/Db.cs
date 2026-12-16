@@ -119,7 +119,7 @@ public sealed class Sql
     }
 }
 
-/// Подключение на запрос (как db() в PHP-версии) и транзакции.
+/// Подключение на запрос и транзакции.
 public static class Db
 {
     public static async Task<MySqlConnection> Connection(HttpContext ctx)

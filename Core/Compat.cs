@@ -5,8 +5,8 @@ using System.Text.Json.Nodes;
 
 namespace Akari.Core;
 
-/// Функции, повторяющие поведение PHP-версии: длина в символах, байтах, empty(), intval().
-public static class Php
+/// Вспомогательные функции: длина в символах и байтах, проверка на пустоту, приведение к целому.
+public static class Compat
 {
     /// mb_strlen: число символов Юникода.
     public static int Len(string s) => s.EnumerateRunes().Count();
@@ -35,7 +35,7 @@ public static class Php
         return sb.ToString();
     }
 
-    /// empty() из PHP: null, false, 0, "", "0", пустой массив — это пусто.
+    /// Пустое значение: null, false, 0, "", "0", пустой массив.
     public static bool Truthy(JsonNode? node)
     {
         switch (node)
@@ -59,7 +59,7 @@ public static class Php
         }
     }
 
-    /// (int) из PHP: нечисловое значение даёт 0.
+    /// Приведение к целому: нечисловое значение даёт 0.
     public static long ToLong(JsonNode? node)
     {
         if (node is not JsonValue v)
@@ -80,7 +80,7 @@ public static class Php
         }
         if (v.TryGetValue<string>(out var s))
         {
-            // Как (int) в PHP: берётся ведущее число, «12abc» даёт 12, «abc» даёт 0.
+            // Берётся ведущее число: «12abc» даёт 12, «abc» даёт 0.
             var match = System.Text.RegularExpressions.Regex.Match(s, @"^\s*[+-]?[0-9]+");
             if (match.Success && long.TryParse(match.Value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
             {

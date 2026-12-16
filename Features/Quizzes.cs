@@ -112,7 +112,7 @@ public static class Quizzes
         var tally = new Dictionary<long, int>();
         for (var i = 0; i < picks.Count; i++)
         {
-            var optionId = Php.ToLong(picks[i]);
+            var optionId = Compat.ToLong(picks[i]);
             if (!options.TryGetValue(optionId, out var option) || option.Question != questionIds[i])
             {
                 throw new ApiError("Некорректный ответ", 422);

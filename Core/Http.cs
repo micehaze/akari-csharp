@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Akari.Core;
 
-/// Ошибка, которую можно показать пользователю (аналог ApiError в PHP).
+/// Ошибка, которую можно показать пользователю.
 public sealed class ApiError : Exception
 {
     public ApiError(string message, int status = 400) : base(message)
@@ -71,7 +71,7 @@ public static class Http
     }
 }
 
-/// Разбор полей тела запроса с поведением, близким к приведению типов в PHP.
+/// Разбор полей тела запроса с приведением к нужному типу.
 public static class J
 {
     public static bool Has(JsonObject b, string key) => b[key] is not null;

@@ -78,7 +78,7 @@ public static class Seed
         };
         foreach (var e in events)
         {
-            // Код доступа детерминированный, как в PHP-версии: 1000 + (id*3719) % 9000.
+            // Код доступа детерминированный: 1000 + (id*3719) % 9000.
             var code = (1000 + (e.Id * 3719) % 9000).ToString();
             await sql.Exec(
                 @"INSERT INTO events (id, title, region, color, event_date, start_time, end_time, venue_type, place,

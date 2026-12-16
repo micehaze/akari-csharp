@@ -300,7 +300,6 @@ input[type=range]{padding:0;min-height:auto;accent-color:var(--amber)}
 .footer h3{font-size:14px;margin-bottom:10px}
 .footer a{display:block;font-size:14px;color:var(--muted);text-decoration:none;padding:3px 0}
 .footer a:hover{color:var(--ink)}
-.footer__copy{font-size:13px;color:var(--muted);padding-bottom:24px}
 @media (max-width:860px){.footer__in{grid-template-columns:1fr 1fr}}
 
 /* Profile, reviews and check-in additions */
