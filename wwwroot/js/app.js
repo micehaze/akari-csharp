@@ -181,7 +181,7 @@ function renderUpcoming() {
           <h3>${esc(e.title)}</h3>
           <p class="muted" style="font-size:13px">${esc(e.place)}</p>
           <div class="row" style="gap:8px">
-            ${e.canViewTicket ? `<button class="btn" type="button" data-ticket="${e.id}" style="min-height:36px;padding:0 14px">${tr('ticketBtn')}</button>` : ''}
+            <button class="btn" type="button" data-ticket="${e.id}" style="min-height:36px;padding:0 14px">Открыть билет</button>
             <a class="btn" href="#cabinet" style="min-height:36px;padding:0 14px">${tr('cabinetLink')}</a>
           </div>
         </div></div>`).join('')
@@ -387,7 +387,7 @@ function ticketHTML(t) {
   const action = t.online
     ? (t.link
         ? `<a class="btn btn--amber btn--block" href="${esc(t.link)}" target="_blank" rel="noopener">Перейти в беседу / созвон</a>`
-        : '<p class="muted">Ссылка на беседу появится здесь, когда организатор её добавит.</p>')
+        : `<p class="muted">${esc(t.linkNote || 'Ссылка на беседу появится здесь, когда организатор её добавит.')}</p>`)
     : `<a class="btn btn--amber btn--block" href="${esc(t.mapUrl || yandexUrl(t.place))}" target="_blank" rel="noopener">Открыть на Яндекс Картах</a>`;
   const coupon = t.partner
     ? `<div class="coupon"><span class="coupon__tag">Купон от партнёра Akari</span><b class="coupon__title">${esc(t.partner.name)}</b><p>${esc(t.partner.perk)}</p><div class="coupon__code"><span>Промокод</span><code>AKARI-VIP</code></div><p class="muted" style="font-size:12px">Покажите код на кассе. Один купон на участника.</p></div>`
@@ -520,10 +520,11 @@ function renderDayList() {
   box.innerHTML = list.length ? list.map(e => {
     const ended = isEnded(e);
     const label = ended ? tr('closedEv') : e.isOwner ? tr('organizerTag') : tr('booked');
-    return `<button class="day-item" type="button" data-open="${e.id}">
+    return `<div class="day-row"><button class="day-item" type="button" data-open="${e.id}">
       <span class="day-item__time">${e.from}–${e.to}</span>
       <span class="day-item__title">${esc(e.title)}</span>
-      <span class="status ${ended ? 'status--closed' : 'status--open'}">${label}</span></button>`;
+      <span class="status ${ended ? 'status--closed' : 'status--open'}">${label}</span></button>
+      <button class="btn" type="button" data-ticket="${e.id}" style="min-height:36px;padding:0 14px">Открыть билет</button></div>`;
   }).join('') : `<p class="empty">${tr('noDayEvents')}</p>`;
 }
 
@@ -546,8 +547,8 @@ function renderNextBooking() {
       </dl>
       ${isEnded(e) ? `<span class="status status--closed">${tr('closedEv')}</span>` : `<span class="status">${e.isRegistered ? tr('booked') : tr('notBooked')}</span>`}
       <button class="btn btn--amber btn--block" type="button" data-openbtn="${e.id}">${tr('openBtn')}</button>
-      ${e.canViewTicket ? `<button class="btn btn--block" type="button" data-ticket="${e.id}">${tr('linkBtn')}</button>` : ''}
-      <p class="lock">${e.canViewTicket ? 'Ссылка доступна до начала встречи.' : (e.isRegistered ? 'Ссылка откроется за 24 часа до начала встречи.' : 'Ссылка доступна только записанным участникам.')}</p>
+      ${(e.isRegistered || e.canViewTicket) ? `<button class="btn btn--block" type="button" data-ticket="${e.id}">Открыть билет</button>` : ''}
+      <p class="lock">${e.canViewTicket ? 'Билет доступен участникам.' : (e.isRegistered ? 'Билет доступен участникам.' : 'Ссылка доступна только записанным участникам.')}</p>
     </div>`;
 }
 $('#myCard').addEventListener('click', ev => {
@@ -640,6 +641,7 @@ function renderBookings() {
     return `<div class="panel">
       <div class="row" style="justify-content:space-between"><h3>${esc(e.title)}</h3><span class="status ${done ? '' : 'status--open'}">${done ? tr('attendedBtn') : tr('pending')}</span></div>
       <p class="muted" style="font-size:14px">${dateText(e.date)}, ${e.from}–${e.to}</p>
+      <div class="row"><button class="btn" type="button" data-ticket="${e.id}" style="min-height:36px;padding:0 14px">Открыть билет</button></div>
       ${done ? '' : `<p class="checkin-note">Введите код от организатора</p>
         <div class="row">
           <input id="ci-${e.id}" inputmode="numeric" maxlength="4" placeholder="Код" style="max-width:180px">
@@ -1233,7 +1235,15 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#mod
 
 /* Главная: факты, новости, карусель */
 $('#factNext').addEventListener('click', showFact);
-$('#randomBtn').addEventListener('click', () => runAkari());
+$('#randomBtn').addEventListener('click', () => {
+  if (matchMedia('(max-width: 860px)').matches) {
+    const open = S.events.filter(e => !isEnded(e));
+    if (!open.length) { toast('Сейчас нет мероприятий'); return; }
+    openEvent(open[Math.floor(Math.random() * open.length)].id);
+    return;
+  }
+  runAkari();
+});
 $('#newsTabs').addEventListener('click', ev => {
   const b = ev.target.closest('[data-news]'); if (!b) return;
   newsFilter = b.dataset.news; renderNews();

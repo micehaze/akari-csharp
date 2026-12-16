@@ -346,15 +346,6 @@ public static class Events
             {
                 throw new ApiError("Мест нет");
             }
-            // Одна запись в день: собственные мероприятия организатора в правило не входят.
-            var sameDay = await tx.First(
-                @"SELECT 1 FROM bookings b JOIN events e ON e.id = b.event_id
-                   WHERE b.user_id = ? AND e.event_date = ? AND b.event_id <> ? AND e.organizer_id <> b.user_id LIMIT 1",
-                userId, (string)card["date"]!, id);
-            if (sameDay is not null)
-            {
-                throw new ApiError("В этот день у вас уже есть запись на другое мероприятие");
-            }
             await tx.Exec("INSERT INTO bookings (event_id, user_id) VALUES (?, ?)", id, userId);
         });
         await Http.JsonOut(ctx, new { ok = true });
@@ -386,11 +377,10 @@ public static class Events
         var user = await Session.RequireUser(ctx);
         var sql = await Db.Get(ctx);
         var card = await RequireEvent(sql, id, (long)user["id"]!);
-        if (!(bool)card["canViewTicket"]!)
+        var canLink = (bool)card["canViewTicket"]!;
+        if (!canLink && !(bool)card["isRegistered"]!)
         {
-            throw new ApiError(
-                (bool)card["isRegistered"]! ? "Ссылка откроется за 24 часа до начала встречи" : "Сначала запишитесь на встречу",
-                403);
+            throw new ApiError("Сначала запишитесь на встречу", 403);
         }
 
         var row = await sql.First("SELECT online_link, partner_id FROM events WHERE id = ?", id)
@@ -415,7 +405,8 @@ public static class Events
             ["online"] = card["online"],
             ["place"] = card["place"],
             ["platform"] = card["onlinePlatform"],
-            ["link"] = (bool)card["online"]! ? row.NS("online_link") : null,
+            ["link"] = (bool)card["online"]! && canLink ? row.NS("online_link") : null,
+            ["linkNote"] = canLink ? null : "Ссылка откроется за 24 часа до начала встречи",
             ["mapUrl"] = card["mapUrl"],
             ["partner"] = partner,
         };
