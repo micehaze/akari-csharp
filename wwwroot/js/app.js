@@ -221,43 +221,50 @@ const slots = () => [...$$('#sideLeft .slot'), ...$$('#sideRight .slot')];
 function fillSlot(slot, e) { slot.innerHTML = card(e); slot.classList.remove('is-in'); void slot.offsetWidth; slot.classList.add('is-in'); }
 const PICK_POS = [[36, 38], [64, 38], [36, 66], [64, 66]];
 // Телефон: после вращения шест плавно угасает, карточки свободно расходятся по экрану.
-function scatterPicks(ring) {
-  const placed = [];
-  ring.querySelectorAll('.pick').forEach(el => {
-    let x = 50, y = 50;
-    for (let tries = 0; tries < 80; tries++) {
-      x = 14 + Math.random() * 72;
-      y = 12 + Math.random() * 76;
-      if (placed.every(p => Math.hypot(p.x - x, (p.y - y) * 1.6) > 34)) break;
-    }
-    placed.push({x, y});
-    el.style.transition = 'left 1.2s ease, top 1.2s ease';
-    el.style.left = x + '%';
-    el.style.top = y + '%';
-  });
-}
 async function runAkari() {
-  const run = ++akariRun;
+  const run_ = ++akariRun;
   const ring = $('#ring'), lantern = $('#lantern');
-  lantern.getAnimations().forEach(an => an.cancel());
-  slots().forEach(s => { s.innerHTML = ''; s.classList.remove('is-in'); });
   const pool = shuffle(S.events.filter(e => e.bookingOpen && !isEnded(e)));
   if (!pool.length) {
-    ring.innerHTML = '';
+    ring.innerHTML = ''; lantern.classList.remove('is-on');
+    slots().forEach(s => { s.innerHTML = ''; s.classList.remove('is-in'); });
     toast('Сейчас нет открытых мероприятий');
     return;
   }
-  const picks = pool.slice(0, 4);
-  ring.innerHTML = picks.map((e, i) => `<div class="pick" data-open="${e.id}" style="--x:${PICK_POS[i][0]}%;--y:${PICK_POS[i][1]}%;animation-delay:${reduceMotion ? 0 : i * 180}ms">${posterHTML(e)}</div>`).join('');
-  // Карточки появляются поверх фонаря, а фонарь медленно гаснет.
-  lantern.animate([{opacity: 1}, {opacity: 0.12}], {duration: reduceMotion ? 0 : 4000, easing: 'ease-out', fill: 'forwards'});
-  if (!reduceMotion && matchMedia('(max-width: 860px)').matches) {
-    setTimeout(() => {
-      if (run !== akariRun) return;
-      $('.pole').animate([{opacity: 1}, {opacity: 0}], {duration: 2000, easing: 'ease-in-out', fill: 'forwards'});
-      scatterPicks(ring);
-    }, 1600);
-  }
+  const items = Array.from({length: 10}, (_, i) => pool[i % pool.length]);
+  ring.innerHTML = items.map((e, i) => `<div class="ring__item" data-open="${e.id}" style="--a:${i * 36}deg">${posterHTML(e)}</div>`).join('');
+  slots().forEach(s => { s.innerHTML = ''; s.classList.remove('is-in'); });
+  const front = [...items.keys()].sort((a, b) => Math.cos(b * 36 * Math.PI / 180) - Math.cos(a * 36 * Math.PI / 180)).slice(0, 4);
+  const picks = front.map(i => items[i]);
+  if (reduceMotion) { ring.innerHTML = ''; lantern.classList.remove('is-on'); slots().forEach((s, k) => picks[k] && fillSlot(s, picks[k])); return; }
+  lantern.classList.add('is-on');
+  const spin = ring.animate([{transform: 'rotateY(0deg)'}, {transform: 'rotateY(720deg)'}], {duration: 2600, easing: 'cubic-bezier(.2,.7,.2,1)'});
+  lantern.animate([{transform: 'rotateY(0deg)'}, {transform: 'rotateY(1080deg)'}], {duration: 2600, easing: 'ease-in-out'});
+  await spin.finished.catch(() => {});
+  if (run_ !== akariRun) return;
+  const ringEls = $$('.ring__item', ring);
+  const flights = front.map((idx, k) => {
+    const from = ringEls[idx].getBoundingClientRect();
+    const to = slots()[k].getBoundingClientRect();
+    const c = document.createElement('div');
+    c.className = 'fly';
+    c.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;
+    c.innerHTML = posterHTML(picks[k]);
+    document.body.appendChild(c);
+    const anim = c.animate([
+      {transform: 'translate(0px,0px) scale(1,1)'},
+      {transform: `translate(${to.left - from.left}px,${to.top - from.top}px) scale(${to.width / from.width},${to.height / from.height})`}
+    ], {duration: 900, delay: k * 140, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards'});
+    return {c, anim};
+  });
+  const ringFade = ring.animate([{opacity: 1}, {opacity: 0}], {duration: 500, fill: 'forwards'});
+  lantern.classList.remove('is-on');
+  await Promise.all([ringFade.finished, ...flights.map(f => f.anim.finished)]).catch(() => {});
+  flights.forEach(f => f.c.remove());
+  ringFade.cancel();
+  ring.innerHTML = '';
+  if (run_ !== akariRun) return;
+  flights.forEach((f, k) => fillSlot(slots()[k], picks[k]));
 }
 
 /* Каталог */
