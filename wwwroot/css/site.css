@@ -199,12 +199,12 @@ input[type=range]{padding:0;min-height:auto;accent-color:var(--amber)}
 @media (max-width:860px){.create{grid-template-columns:1fr}.two-col,.times{grid-template-columns:1fr}}
 
 /* Street lamp and poster carousel */
-.stage{position:relative;width:100%;max-width:440px;height:380px}
+.stage{position:relative;width:100%;max-width:440px;height:380px;perspective:1100px;transform-style:preserve-3d}
 .ring{position:absolute;inset:0;pointer-events:none}
-.pick{position:absolute;left:var(--x);top:var(--y);width:116px;height:156px;margin:-78px 0 0 -58px;z-index:3;pointer-events:auto;animation:pick-fade .9s ease both}
+.pick{position:absolute;left:var(--x);top:var(--y);width:116px;height:156px;margin:-78px 0 0 -58px;z-index:3;pointer-events:auto;animation:pick-in .8s cubic-bezier(.2,.8,.2,1) both}
 .pick .ph{width:100%;height:100%;border:2px solid var(--white);border-radius:10px;box-shadow:0 3px 0 var(--ink)}
 .pick .ph span{padding:6px;font:600 10px/1.3 var(--body);text-transform:none;letter-spacing:0;text-align:center;color:#111111}
-@keyframes pick-fade{from{opacity:0}to{opacity:1}}
+@keyframes pick-in{from{opacity:0;transform:scale(.5) translateY(20px)}to{opacity:1;transform:none}}
 .day-list{display:grid;gap:10px}
 .day-item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--white);cursor:pointer;font:inherit;color:inherit}
 .day-item__time{font-size:13px;color:var(--muted)}
@@ -315,13 +315,4 @@ input[type=range]{padding:0;min-height:auto;accent-color:var(--amber)}
 @media (min-width:861px){
   .cat{grid-template-columns:minmax(0,1fr);position:relative}
   .filters{position:absolute;top:0;right:0;width:320px;z-index:30;box-shadow:0 16px 48px rgba(0,0,0,.55);max-height:calc(100vh - 140px);overflow:auto}
-}
-
-/* Телефон: карточки с названием и описанием появляются на месте фонаря */
-@media (max-width:860px){
-  .pick--m{width:46%;height:auto;margin:0;transform:translate(-50%,-50%)}
-  .pick-m{background:var(--white);border:2px solid var(--white);border-radius:12px;box-shadow:0 3px 0 var(--ink);padding:10px;display:grid;gap:4px;color:var(--ink);text-align:left}
-  .pick-m__price{font-size:11px;color:var(--muted)}
-  .pick-m h3{font-size:14px;line-height:1.25}
-  .pick-m p{font-size:12px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 }

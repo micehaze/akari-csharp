@@ -207,4 +207,70 @@ public static class Admin
         await sql.Exec("DELETE FROM quizzes WHERE id = ?", id);
         await Http.JsonOut(ctx, new { ok = true });
     }
+
+    private static readonly string[] NewsColors = { "amber", "aqua", "bubblegum", "lime", "mint", "pink" };
+
+    /// Новость для раздела «Партнёры» или «Культура» на главной.
+    public static async Task CreateContent(HttpContext ctx)
+    {
+        Http.RequireMethod(ctx, "POST");
+        await Session.RequireAdmin(ctx);
+        var b = await Http.Body(ctx);
+        var kind = J.S(b, "kind");
+        var tag = J.S(b, "tag").Trim();
+        var title = J.S(b, "title").Trim();
+        var body = J.S(b, "body").Trim();
+        var color = J.S(b, "color");
+        var key = J.S(b, "key");
+
+        if (kind != "partner" && kind != "culture")
+        {
+            throw new ApiError("Выберите раздел: партнёры или культура", 422);
+        }
+        if (Compat.Len(tag) < 1 || Compat.Len(tag) > 30)
+        {
+            throw new ApiError("Тег: от 1 до 30 символов", 422);
+        }
+        if (Compat.Len(title) < 3 || Compat.Len(title) > 120)
+        {
+            throw new ApiError("Заголовок: от 3 до 120 символов", 422);
+        }
+        if (Compat.Len(body) < 10 || Compat.Len(body) > 400)
+        {
+            throw new ApiError("Текст новости: от 10 до 400 символов", 422);
+        }
+        if (!NewsColors.Contains(color))
+        {
+            throw new ApiError("Выберите цвет", 422);
+        }
+
+        var sql = await Db.Get(ctx);
+        if (await sql.First("SELECT 1 FROM regions WHERE code = ?", key) is null)
+        {
+            throw new ApiError("Выберите страну для обложки", 422);
+        }
+        var max = Convert.ToInt64(await sql.Scalar("SELECT COALESCE(MAX(position), 0) FROM content_items"));
+        await sql.Exec(
+            "INSERT INTO content_items (kind, tag, title, body, color, cover_key, position) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            kind, tag, title, body, color, key, max + 1);
+        await Http.JsonOut(ctx, new { id = sql.LastId }, 201);
+    }
+
+    public static async Task DeleteContent(HttpContext ctx, long id)
+    {
+        Http.RequireMethod(ctx, "POST");
+        await Session.RequireAdmin(ctx);
+        var sql = await Db.Get(ctx);
+        var row = await sql.First("SELECT kind FROM content_items WHERE id = ?", id);
+        if (row is null)
+        {
+            throw new ApiError("Новость не найдена", 404);
+        }
+        if (row.S("kind") == "fact")
+        {
+            throw new ApiError("Факты удаляются отдельно", 403);
+        }
+        await sql.Exec("DELETE FROM content_items WHERE id = ?", id);
+        await Http.JsonOut(ctx, new { ok = true });
+    }
 }

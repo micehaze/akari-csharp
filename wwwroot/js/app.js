@@ -220,16 +220,26 @@ const posterHTML = e => `<div class="ph ph--${e.color}">${cover(e.region, e.colo
 const slots = () => [...$$('#sideLeft .slot'), ...$$('#sideRight .slot')];
 function fillSlot(slot, e) { slot.innerHTML = card(e); slot.classList.remove('is-in'); void slot.offsetWidth; slot.classList.add('is-in'); }
 const PICK_POS = [[36, 38], [64, 38], [36, 66], [64, 66]];
-const MOBILE_PICK_POS = [[27, 30], [73, 30], [27, 72], [73, 72]];
-const mobileCardHTML = e => `<div class="pick-m"><span class="pick-m__price">${priceText(e.price)}</span><h3>${esc(e.title)}</h3><p>${esc(e.description || '')}</p></div>`;
-function showMobilePicks(ring, picks) {
-  ring.innerHTML = picks.map((e, i) => `<div class="pick pick--m" data-open="${e.id}" style="--x:${MOBILE_PICK_POS[i][0]}%;--y:${MOBILE_PICK_POS[i][1]}%;animation-delay:${reduceMotion ? 0 : i * 150}ms">${mobileCardHTML(e)}</div>`).join('');
+// Телефон: после вращения шест плавно угасает, карточки свободно расходятся по экрану.
+function scatterPicks(ring) {
+  const placed = [];
+  ring.querySelectorAll('.pick').forEach(el => {
+    let x = 50, y = 50;
+    for (let tries = 0; tries < 80; tries++) {
+      x = 14 + Math.random() * 72;
+      y = 12 + Math.random() * 76;
+      if (placed.every(p => Math.hypot(p.x - x, (p.y - y) * 1.6) > 34)) break;
+    }
+    placed.push({x, y});
+    el.style.transition = 'left 1.2s ease, top 1.2s ease';
+    el.style.left = x + '%';
+    el.style.top = y + '%';
+  });
 }
 async function runAkari() {
   const run = ++akariRun;
-  const ring = $('#ring'), lantern = $('#lantern'), glow = $('.lamp-glow');
+  const ring = $('#ring'), lantern = $('#lantern');
   lantern.getAnimations().forEach(an => an.cancel());
-  glow.getAnimations().forEach(an => an.cancel());
   slots().forEach(s => { s.innerHTML = ''; s.classList.remove('is-in'); });
   const pool = shuffle(S.events.filter(e => e.bookingOpen && !isEnded(e)));
   if (!pool.length) {
@@ -238,24 +248,16 @@ async function runAkari() {
     return;
   }
   const picks = pool.slice(0, 4);
-  const mobile = matchMedia('(max-width: 860px)').matches;
-  if (mobile) {
-    // Телефон: фонарь полностью гаснет, на его месте появляются карточки с названием и описанием.
-    ring.innerHTML = '';
-    if (reduceMotion) {
-      lantern.style.opacity = '0';
-      glow.style.opacity = '0';
-      showMobilePicks(ring, picks);
-      return;
-    }
-    const fade = lantern.animate([{opacity: 1}, {opacity: 0}], {duration: 3600, easing: 'ease-in', fill: 'forwards'});
-    glow.animate([{opacity: 1}, {opacity: 0}], {duration: 3600, easing: 'ease-in', fill: 'forwards'});
-    fade.onfinish = () => { if (run === akariRun) showMobilePicks(ring, picks); };
-    return;
-  }
   ring.innerHTML = picks.map((e, i) => `<div class="pick" data-open="${e.id}" style="--x:${PICK_POS[i][0]}%;--y:${PICK_POS[i][1]}%;animation-delay:${reduceMotion ? 0 : i * 180}ms">${posterHTML(e)}</div>`).join('');
   // Карточки появляются поверх фонаря, а фонарь медленно гаснет.
   lantern.animate([{opacity: 1}, {opacity: 0.12}], {duration: reduceMotion ? 0 : 4000, easing: 'ease-out', fill: 'forwards'});
+  if (!reduceMotion && matchMedia('(max-width: 860px)').matches) {
+    setTimeout(() => {
+      if (run !== akariRun) return;
+      $('.pole').animate([{opacity: 1}, {opacity: 0}], {duration: 2000, easing: 'ease-in-out', fill: 'forwards'});
+      scatterPicks(ring);
+    }, 1600);
+  }
 }
 
 /* Каталог */
@@ -484,7 +486,7 @@ function renderCalendar() {
     const key = ymd(d);
     const out = d.getMonth() !== calM;
     const evs = S.events.filter(e => e.date === key && e.isRegistered);
-    const chips = evs.map((e, j) => `<span class="cal__ev ${j % 2 ? 'cal__ev--b' : ''}" data-open="${e.id}">${esc(e.title)}</span>`).join('');
+    const chips = evs.map((e, j) => `<span class="cal__ev ${j % 2 ? 'cal__ev--b' : ''}" data-chip="${e.id}">${esc(e.title)}</span>`).join('');
     cells += `<div class="cal__day ${out ? 'is-out' : ''} ${calSel === key ? 'is-sel' : ''} ${key === today ? 'is-today' : ''}" data-date="${key}" ${out ? 'data-out="1"' : ''}><span class="cal__num">${d.getDate()}</span>${chips}</div>`;
   }
   $('#cal').innerHTML = dows + cells;
@@ -492,8 +494,6 @@ function renderCalendar() {
 $('#calPrev').addEventListener('click', () => { calM--; if (calM < 0) { calM = 11; calY--; } calSel = null; renderCalendar(); });
 $('#calNext').addEventListener('click', () => { calM++; if (calM > 11) { calM = 0; calY++; } calSel = null; renderCalendar(); });
 $('#cal').addEventListener('click', ev => {
-  const chip = ev.target.closest('[data-open]');
-  if (chip) { ev.preventDefault(); ev.stopPropagation(); openEvent(Number(chip.dataset.open)); return; }
   const b = ev.target.closest('[data-date]'); if (!b || b.dataset.out) return;
   calSel = b.dataset.date;
   renderCalendar();
@@ -961,6 +961,10 @@ function renderAdmin() {
   $('#admTypes').hidden = admTab !== 'types';
   $('#admPartners').hidden = admTab !== 'partners';
   $('#admQuizzes').hidden = admTab !== 'quizzes';
+  $('#admTabNews').setAttribute('aria-pressed', String(admTab === 'news'));
+  $('#admNews').hidden = admTab !== 'news';
+  $('#anKey').innerHTML = S.regions.map(r => `<option value="${r.code}">${esc(regName(r.code))}</option>`).join('');
+  renderAdmNews();
   $('#admTypeList').innerHTML = S.venueTypes.map(t => `<div class="partner"><div><strong>${esc(ltLabel(t.code))}</strong><p class="muted" style="font-size:13px">${t.online ? 'Онлайн' : 'Офлайн, Москва'} · площадок: ${S.partners.filter(p => p.type === t.code).length}</p></div></div>`).join('');
   const offline = S.venueTypes.filter(t => !t.online);
   $('#apType').innerHTML = offline.map(t => `<option value="${t.code}">${esc(ltLabel(t.code))}</option>`).join('');
@@ -1079,6 +1083,27 @@ function publishQuiz() {
 $('#admQuizList').addEventListener('click', ev => {
   const b = ev.target.closest('[data-qdel]'); if (!b) return;
   run(() => api('POST', `/admin/quizzes/${Number(b.dataset.qdel)}/delete`, {}), 'Тест удалён');
+});
+function renderAdmNews() {
+  const list = S.content.filter(c => c.kind === 'partner' || c.kind === 'culture');
+  $('#admNewsList').innerHTML = list.length ? list.map(n => `<div class="partner"><div><strong>${esc(n.title)}</strong><p class="muted" style="font-size:13px">${n.kind === 'culture' ? 'Культура' : 'Партнёры'} · ${esc(n.tag)}</p></div><button class="btn" type="button" data-cdel="${n.id}">Удалить</button></div>`).join('') : '<p class="empty">Новостей пока нет</p>';
+}
+$('#admTabNews').addEventListener('click', () => { admTab = 'news'; renderAdmin(); });
+$('#admNewsForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const body = {
+    kind: $('#anKind').value, tag: $('#anTag').value.trim(), title: $('#anTitle').value.trim(),
+    body: $('#anBody').value.trim(), color: $('#anColor').value, key: $('#anKey').value
+  };
+  setErr('anErr', '');
+  if (body.title.length < 3) { setErr('anErr', 'Заголовок: от 3 символов'); return; }
+  run(() => api('POST', '/admin/content', body), 'Новость опубликована').then(r => {
+    if (r) { $('#anTag').value = ''; $('#anTitle').value = ''; $('#anBody').value = ''; renderAdmin(); }
+  });
+});
+$('#admNewsList').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-cdel]'); if (!b) return;
+  run(() => api('POST', `/admin/content/${Number(b.dataset.cdel)}/delete`, {}), 'Новость удалена');
 });
 $('#adminToggle').addEventListener('click', () => {
   adminMode = !adminMode;
