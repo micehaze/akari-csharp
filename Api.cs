@@ -58,7 +58,6 @@ public static class Api
         "attendance" => Events.Attendance(ctx, id),
         "checkin" => Events.Checkin(ctx, id),
         "confirm" => Events.Confirm(ctx, id),
-        "reviews" => Events.Reviews(ctx, id),
         _ => throw new ApiError("Не найдено", 404),
     };
 

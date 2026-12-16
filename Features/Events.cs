@@ -12,7 +12,7 @@ public sealed record EventInput(
     string Place, string? MapUrl, string? Platform, string? Link, long? PartnerId,
     long Price, long Seats, string Tag, string Description);
 
-/// Мероприятия: список, создание, правка, запись, билеты, участники, чек-ин, отзывы.
+/// Мероприятия: список, создание, правка, запись, билеты, участники, чек-ин.
 public static class Events
 {
     public static readonly string[] Platforms = { "Беседа в Telegram", "Беседа в соцсетях", "Яндекс Телемост", "Discord", "Zoom" };
@@ -31,7 +31,6 @@ public static class Events
            (SELECT COUNT(*) FROM bookings b WHERE b.event_id = e.id) AS booked,
            EXISTS(SELECT 1 FROM bookings b WHERE b.event_id = e.id AND b.user_id = ?) AS is_registered,
            EXISTS(SELECT 1 FROM saved_events s WHERE s.event_id = e.id AND s.user_id = ?) AS is_saved,
-           (SELECT b.attended FROM bookings b WHERE b.event_id = e.id AND b.user_id = ?) AS my_attended,
            (SELECT u.display_name FROM users u WHERE u.id = e.organizer_id) AS organizer_name
       FROM events e
       JOIN venue_types vt ON vt.code = e.venue_type";
@@ -40,7 +39,7 @@ public static class Events
     private static Task<List<Row>> Rows(Sql sql, string where, long viewer, params object?[] args)
     {
         var text = RowsSql + (where.Length > 0 ? " WHERE " + where : "") + " ORDER BY e.event_date, e.start_time, e.id";
-        var all = new object?[] { viewer, viewer, viewer }.Concat(args).ToArray();
+        var all = new object?[] { viewer, viewer }.Concat(args).ToArray();
         return sql.Rows(text, all);
     }
 
@@ -484,7 +483,7 @@ public static class Events
         await Http.JsonOut(ctx, new { ok = true });
     }
 
-    /// Чек-ин участника по коду организатора (или демо-коду из настроек).
+    /// Чек-ин участника по коду организатора.
     public static async Task Checkin(HttpContext ctx, long id)
     {
         Http.RequireMethod(ctx, "POST");
@@ -499,8 +498,8 @@ public static class Events
 
         var row = await sql.First("SELECT access_code FROM events WHERE id = ?", id);
         var code = J.S(await Http.Body(ctx), "code").Trim();
-        var valid = new[] { row?.S("access_code") ?? "", Settings.DemoCheckinCode };
-        if (!valid.Contains(code))
+        var accessCode = row?.S("access_code") ?? "";
+        if (accessCode.Length == 0 || code != accessCode)
         {
             throw new ApiError("Неверный код. Уточните его у организатора", 422);
         }
@@ -527,66 +526,5 @@ public static class Events
         }
         await sql.Exec("UPDATE events SET confirmed = 1 WHERE id = ?", id);
         await Http.JsonOut(ctx, new { ok = true });
-    }
-
-    /// Отзывы: читать может любой, оставить — участник, который посетил встречу.
-    public static async Task Reviews(HttpContext ctx, long id)
-    {
-        var viewer = await Session.ViewerId(ctx);
-        var sql = await Db.Get(ctx);
-        await RequireEvent(sql, id, viewer);
-
-        if (string.Equals(ctx.Request.Method, "GET", StringComparison.OrdinalIgnoreCase))
-        {
-            var rows = await sql.Rows(
-                @"SELECT r.user_id, u.display_name, r.rating, r.body, DATE_FORMAT(r.created_at, '%Y-%m-%d') AS date
-                    FROM event_reviews r JOIN users u ON u.id = r.user_id
-                   WHERE r.event_id = ? ORDER BY r.created_at DESC, r.id DESC",
-                id);
-            var reviews = rows.Select(r => new Card
-            {
-                ["name"] = r.S("display_name"),
-                ["rating"] = r.I("rating"),
-                ["body"] = r.S("body"),
-                ["date"] = r.S("date"),
-                ["mine"] = r.I("user_id") == viewer,
-            }).ToList();
-            double? average = rows.Count > 0
-                ? Math.Round(rows.Average(r => (double)r.I("rating")), 1, MidpointRounding.AwayFromZero)
-                : null;
-            await Http.JsonOut(ctx, new Card { ["reviews"] = reviews, ["average"] = average });
-            return;
-        }
-
-        Http.RequireMethod(ctx, "POST");
-        var user = await Session.RequireUser(ctx);
-        var userId = (long)user["id"]!;
-        var card = await RequireEvent(sql, id, userId);
-        var attendance = await sql.First("SELECT attended FROM bookings WHERE event_id = ? AND user_id = ?", id, userId);
-        if (attendance is null || attendance.I("attended") != 1)
-        {
-            throw new ApiError("Оставить отзыв могут участники, которые посетили встречу", 403);
-        }
-        if ((long)card["startsAt"]! > Rules.NowMs())
-        {
-            throw new ApiError("Отзыв можно оставить после начала встречи", 403);
-        }
-
-        var b = await Http.Body(ctx);
-        var rating = J.I(b, "rating");
-        var text = J.S(b, "body").Trim();
-        if (rating < 1 || rating > 5)
-        {
-            throw new ApiError("Оценка: от 1 до 5");
-        }
-        if (Compat.Len(text) > 500)
-        {
-            throw new ApiError("Отзыв: не больше 500 символов");
-        }
-        await sql.Exec(
-            @"INSERT INTO event_reviews (event_id, user_id, rating, body) VALUES (?, ?, ?, ?)
-              ON DUPLICATE KEY UPDATE rating = ?, body = ?",
-            id, userId, rating, text, rating, text);
-        await Http.JsonOut(ctx, new { ok = true }, 201);
     }
 }

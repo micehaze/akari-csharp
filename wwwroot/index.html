@@ -199,9 +199,14 @@
         <div class="cal" id="cal" role="grid" aria-label="Календарь событий"></div>
       </div>
       <div class="panel">
-        <h3 data-i18n="nextBooking">Ближайшая запись</h3>
-        <div class="my-card" id="myCard"></div>
+        <h3 id="dayTitle">Мероприятия дня</h3>
+        <div class="day-list" id="dayList"></div>
       </div>
+    </div>
+
+    <div class="panel" style="margin-top:24px">
+      <h3 data-i18n="nextBooking">Ближайшая запись</h3>
+      <div class="my-card" id="myCard"></div>
     </div>
 
     <div class="section__head" style="margin-top:40px">
@@ -261,21 +266,6 @@
         </div>
       </div>
     </div>
-
-    <div class="section__head"><h2 data-i18n="reviewsHead">Отзывы</h2><span class="muted" id="evRating"></span></div>
-    <div class="reviews" id="evReviews"></div>
-    <form class="panel" id="reviewForm" hidden style="margin-top:16px" novalidate>
-      <span class="label" data-i18n="reviewLbl">Ваша оценка встречи</span>
-      <div class="radios" role="radiogroup" aria-label="Оценка">
-        <label><input type="radio" name="rating" value="5" checked>5</label>
-        <label><input type="radio" name="rating" value="4">4</label>
-        <label><input type="radio" name="rating" value="3">3</label>
-        <label><input type="radio" name="rating" value="2">2</label>
-        <label><input type="radio" name="rating" value="1">1</label>
-      </div>
-      <textarea id="reviewText" maxlength="500" data-i18n-ph="reviewPh" placeholder="Что понравилось на встрече?"></textarea>
-      <div class="row"><button class="btn btn--amber" type="submit" data-i18n="reviewBtn">Оставить отзыв</button></div>
-    </form>
 
     <div class="section__head" style="margin-top:32px"><h2 data-i18n="similarHead">Похожие мероприятия</h2></div>
     <div class="grid similar" id="evSimilar"></div>

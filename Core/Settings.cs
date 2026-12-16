@@ -11,7 +11,6 @@ public static class Settings
     public static string DbName { get; private set; } = "akari";
     public static string DbUser { get; private set; } = "akari_user";
     public static string DbPassword { get; private set; } = "";
-    public static string DemoCheckinCode { get; private set; } = "1234";
     public static int OrganizerMinAttended { get; private set; } = 0;
     public static string StorageDir { get; set; } = "storage";
 
@@ -22,7 +21,6 @@ public static class Settings
         DbName = c["Db:Name"] ?? DbName;
         DbUser = c["Db:User"] ?? DbUser;
         DbPassword = c["Db:Password"] ?? DbPassword;
-        DemoCheckinCode = c["Demo:CheckinCode"] ?? DemoCheckinCode;
         OrganizerMinAttended = int.TryParse(c["Rules:OrganizerMinAttended"], out var min) ? min : OrganizerMinAttended;
     }
 
