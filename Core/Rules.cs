@@ -52,11 +52,10 @@ public static class Rules
         var seats = r.I("seats");
         var isFull = count >= seats;
         var regClosed = start - now <= BookingCutoffMs;
-        var sinceStart = now - start;
         var untilStart = start - now;
-        var myAttended = r.I("my_attended") == 1;
         var tags = r.S("tags").Split(',').Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
         var organizerName = r.S("organizer_name");
+        var myAttended = r.I("my_attended") == 1;
 
         return new Dictionary<string, object?>
         {
@@ -91,10 +90,10 @@ public static class Rules
             ["bookingOpen"] = !isFull && !regClosed,
             ["canCancel"] = isRegistered && !isOwner && untilStart > BookingCutoffMs,
             ["canViewTicket"] = isRegistered && (isOwner || (untilStart <= BookingCutoffMs && untilStart > 0)),
-            ["canReview"] = myAttended && sinceStart >= 0,
             ["confirmed"] = r.I("confirmed") == 1,
             ["accessCode"] = isOwner ? r.S("access_code") : null,
             ["startsAt"] = start,
+            ["endsAt"] = StartsAt(r.S("date"), r.S("to_time")),
         };
     }
 }

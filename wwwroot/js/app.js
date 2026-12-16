@@ -11,6 +11,7 @@ const dateText = s => new Date(s + 'T00:00:00').toLocaleDateString(lang === 'en'
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const yandexUrl = text => 'https://yandex.ru/maps/?text=' + encodeURIComponent(text);
 const startsSoon = e => { const d = e.startsAt - Date.now(); return d <= DAY_MS && d > 0; };
+const isEnded = e => e.endsAt <= Date.now();
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Состояние экрана (не серверное) */
@@ -139,6 +140,7 @@ function locBadge(e) {
   return p ? `<span class="tag">${tr('partnerAkari')} · ${esc(p.name)}</span>` : '';
 }
 function availBadge(e) {
+  if (isEnded(e)) return `<span class="status status--closed">${tr('closedEv')}</span>`;
   return e.bookingOpen
     ? `<span class="status status--open">${tr('open')}</span>`
     : `<span class="status status--closed">${tr('closedFull')}</span>`;
@@ -217,50 +219,22 @@ const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i-
 const posterHTML = e => `<div class="ph ph--${e.color}">${cover(e.region, e.color)}<span>${esc(e.title)}</span></div>`;
 const slots = () => [...$$('#sideLeft .slot'), ...$$('#sideRight .slot')];
 function fillSlot(slot, e) { slot.innerHTML = card(e); slot.classList.remove('is-in'); void slot.offsetWidth; slot.classList.add('is-in'); }
+const PICK_POS = [[36, 38], [64, 38], [36, 66], [64, 66]];
 async function runAkari() {
-  const run_ = ++akariRun;
+  ++akariRun;
   const ring = $('#ring'), lantern = $('#lantern');
-  const pool = shuffle(S.events.filter(e => e.bookingOpen));
+  lantern.getAnimations().forEach(an => an.cancel());
+  slots().forEach(s => { s.innerHTML = ''; s.classList.remove('is-in'); });
+  const pool = shuffle(S.events.filter(e => e.bookingOpen && !isEnded(e)));
   if (!pool.length) {
-    ring.innerHTML = ''; lantern.classList.remove('is-on');
-    slots().forEach(s => { s.innerHTML = ''; s.classList.remove('is-in'); });
+    ring.innerHTML = '';
     toast('Сейчас нет открытых мероприятий');
     return;
   }
-  const items = Array.from({length: 10}, (_, i) => pool[i % pool.length]);
-  ring.innerHTML = items.map((e, i) => `<div class="ring__item" data-open="${e.id}" style="--a:${i * 36}deg">${posterHTML(e)}</div>`).join('');
-  slots().forEach(s => { s.innerHTML = ''; s.classList.remove('is-in'); });
-  const front = [...items.keys()].sort((a, b) => Math.cos(b * 36 * Math.PI / 180) - Math.cos(a * 36 * Math.PI / 180)).slice(0, 4);
-  const picks = front.map(i => items[i]);
-  if (reduceMotion) { ring.innerHTML = ''; lantern.classList.remove('is-on'); slots().forEach((s, k) => picks[k] && fillSlot(s, picks[k])); return; }
-  lantern.classList.add('is-on');
-  const spin = ring.animate([{transform: 'rotateY(0deg)'}, {transform: 'rotateY(720deg)'}], {duration: 2600, easing: 'cubic-bezier(.2,.7,.2,1)'});
-  lantern.animate([{transform: 'rotateY(0deg)'}, {transform: 'rotateY(1080deg)'}], {duration: 2600, easing: 'ease-in-out'});
-  await spin.finished.catch(() => {});
-  if (run_ !== akariRun) return;
-  const ringEls = $$('.ring__item', ring);
-  const flights = front.map((idx, k) => {
-    const from = ringEls[idx].getBoundingClientRect();
-    const to = slots()[k].getBoundingClientRect();
-    const c = document.createElement('div');
-    c.className = 'fly';
-    c.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;
-    c.innerHTML = posterHTML(picks[k]);
-    document.body.appendChild(c);
-    const anim = c.animate([
-      {transform: 'translate(0px,0px) scale(1,1)'},
-      {transform: `translate(${to.left - from.left}px,${to.top - from.top}px) scale(${to.width / from.width},${to.height / from.height})`}
-    ], {duration: 900, delay: k * 140, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards'});
-    return {c, anim};
-  });
-  const ringFade = ring.animate([{opacity: 1}, {opacity: 0}], {duration: 500, fill: 'forwards'});
-  lantern.classList.remove('is-on');
-  await Promise.all([ringFade.finished, ...flights.map(f => f.anim.finished)]).catch(() => {});
-  flights.forEach(f => f.c.remove());
-  ringFade.cancel();
-  ring.innerHTML = '';
-  if (run_ !== akariRun) return;
-  flights.forEach((f, k) => fillSlot(slots()[k], picks[k]));
+  const picks = pool.slice(0, 4);
+  ring.innerHTML = picks.map((e, i) => `<div class="pick" data-open="${e.id}" style="--x:${PICK_POS[i][0]}%;--y:${PICK_POS[i][1]}%;animation-delay:${reduceMotion ? 0 : i * 180}ms">${posterHTML(e)}</div>`).join('');
+  // Карточки появляются поверх фонаря, а фонарь медленно гаснет.
+  lantern.animate([{opacity: 1}, {opacity: 0.12}], {duration: reduceMotion ? 0 : 4000, easing: 'ease-out', fill: 'forwards'});
 }
 
 /* Каталог */
@@ -315,12 +289,13 @@ function renderEvent() {
   $('#evDate').textContent = dateText(e.date);
   $('#evTime').textContent = `${e.from}–${e.to}`;
   $('#evOrg').textContent = e.organizer || '';
-  $('#evFree').textContent = e.bookingOpen ? tr('open') + ' · ' + seatsText(e) : tr('closedFull');
+  $('#evFree').textContent = isEnded(e) ? tr('closedEv') : e.bookingOpen ? tr('open') + ' · ' + seatsText(e) : tr('closedFull');
   $('#evSeats').textContent = `${e.count}/${e.seats}`;
   const btn = $('#evBtn');
   const note = $('#evNote');
   btn.hidden = e.isOwner;
-  if (e.isOwner) { note.innerHTML = `<span class="badge">${tr('ownerHint')}</span>`; }
+  if (isEnded(e)) { btn.hidden = false; btn.textContent = tr('closedEv'); btn.disabled = true; note.textContent = ''; }
+  else if (e.isOwner) { note.innerHTML = `<span class="badge">${tr('ownerHint')}</span>`; }
   else if (e.isRegistered) {
     btn.textContent = tr('cancelBook');
     btn.disabled = !e.canCancel;
@@ -343,31 +318,7 @@ function renderEvent() {
   bm.setAttribute('aria-label', on ? 'Убрать из сохраненных' : 'Сохранить');
   $('#evSimilar').innerHTML = S.events.filter(x => x.id !== e.id)
     .sort((a, b) => (b.region === e.region) - (a.region === e.region)).slice(0, 3).map(card).join('');
-  $('#reviewForm').hidden = true;
-  loadReviews(e.id);
 }
-async function loadReviews(id) {
-  const box = $('#evReviews');
-  try {
-    const d = await api('GET', `/events/${id}/reviews`);
-    $('#evRating').textContent = d.average ? `${tr('avgLbl')}: ${d.average} / 5` : '';
-    box.innerHTML = d.reviews.length ? d.reviews.map(r => `<div class="review">
-        <div class="row" style="justify-content:space-between"><b>${esc(r.name)}${r.mine ? ' · ' + (lang === 'en' ? 'you' : 'вы') : ''}</b><span class="stars" aria-label="${r.rating} из 5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span></div>
-        ${r.body ? `<p>${esc(r.body)}</p>` : ''}
-        <p class="muted" style="font-size:13px">${dateText(r.date)}</p></div>`).join('') : `<p class="empty">${tr('noReviews')}</p>`;
-  } catch (err) {
-    box.innerHTML = '';
-  }
-  const e = eventById(id);
-  $('#reviewForm').hidden = !(e && e.canReview && !e.isOwner);
-}
-$('#reviewForm').addEventListener('submit', ev => {
-  ev.preventDefault();
-  const rating = Number($('input[name=rating]:checked').value);
-  const body = $('#reviewText').value.trim();
-  run(() => api('POST', `/events/${currentId}/reviews`, {rating, body}), tr('reviewSaved'));
-});
-
 /* Запись, отмена, закладки, билет */
 function requireAuth(msg) {
   if (S.me) return true;
@@ -429,6 +380,7 @@ function renderCabinet() {
   renderProfile();
   renderQuizResults();
   renderCalendar();
+  renderDayList();
   renderNextBooking();
   renderStats();
   renderMyEvents();
@@ -510,7 +462,7 @@ function renderCalendar() {
     const d = new Date(calY, calM, 1 - offset + i);
     const key = ymd(d);
     const out = d.getMonth() !== calM;
-    const evs = S.events.filter(e => e.date === key && (e.isRegistered || e.isOwner));
+    const evs = S.events.filter(e => e.date === key && e.isRegistered);
     const chips = evs.map((e, j) => `<span class="cal__ev ${j % 2 ? 'cal__ev--b' : ''}" data-open="${e.id}">${esc(e.title)}</span>`).join('');
     cells += `<div class="cal__day ${out ? 'is-out' : ''} ${calSel === key ? 'is-sel' : ''} ${key === today ? 'is-today' : ''}" data-date="${key}" ${out ? 'data-out="1"' : ''}><span class="cal__num">${d.getDate()}</span>${chips}</div>`;
   }
@@ -523,10 +475,29 @@ $('#cal').addEventListener('click', ev => {
   if (chip) { ev.preventDefault(); ev.stopPropagation(); openEvent(Number(chip.dataset.open)); return; }
   const b = ev.target.closest('[data-date]'); if (!b || b.dataset.out) return;
   calSel = b.dataset.date;
-  const dayEv = S.events.find(e => e.date === calSel && (e.isRegistered || e.isOwner));
-  if (dayEv) previewId = dayEv.id;
-  renderCabinet();
+  renderCalendar();
+  renderDayList();
 });
+
+/* Мероприятия выбранного дня: записи и созданные мероприятия */
+function renderDayList() {
+  const box = $('#dayList');
+  if (!calSel) {
+    $('#dayTitle').textContent = tr('dayTitle');
+    box.innerHTML = `<p class="empty">${tr('pickDay')}</p>`;
+    return;
+  }
+  $('#dayTitle').textContent = dateText(calSel);
+  const list = S.events.filter(e => e.date === calSel && e.isRegistered).sort((a, b) => a.from.localeCompare(b.from));
+  box.innerHTML = list.length ? list.map(e => {
+    const ended = isEnded(e);
+    const label = ended ? tr('closedEv') : e.isOwner ? tr('organizerTag') : tr('booked');
+    return `<button class="day-item" type="button" data-open="${e.id}">
+      <span class="day-item__time">${e.from}–${e.to}</span>
+      <span class="day-item__title">${esc(e.title)}</span>
+      <span class="status ${ended ? 'status--closed' : 'status--open'}">${label}</span></button>`;
+  }).join('') : `<p class="empty">${tr('noDayEvents')}</p>`;
+}
 
 /* Ближайшая запись: превью в кабинете */
 function renderNextBooking() {
@@ -538,14 +509,14 @@ function renderNextBooking() {
   $('#myCard').innerHTML = `
     <div class="ph ph--${e.color}" style="position:relative">${cover(e.region, e.color)}${e.isSaved ? '<span class="saved-tag">♥</span>' : ''}</div>
     <div style="display:grid;gap:12px;align-content:start">
-      <span class="status status--open">${tr('statusOpen')}</span>
+      ${isEnded(e) ? `<span class="status status--closed">${tr('closedEv')}</span>` : `<span class="status status--open">${tr('statusOpen')}</span>`}
       <h3>${esc(e.title)}</h3>
       <dl class="kv">
         <dt>${tr('dateLbl')}</dt><dd>${dateText(e.date)}</dd>
         <dt>${tr('durationLbl')}</dt><dd>${e.from}–${e.to}</dd>
         <dt>${lang === 'en' ? 'Participants' : 'Участники'}</dt><dd>${e.count}/${e.seats}</dd>
       </dl>
-      <span class="status">${e.isRegistered ? tr('booked') : tr('notBooked')}</span>
+      ${isEnded(e) ? `<span class="status status--closed">${tr('closedEv')}</span>` : `<span class="status">${e.isRegistered ? tr('booked') : tr('notBooked')}</span>`}
       <button class="btn btn--amber btn--block" type="button" data-openbtn="${e.id}">${tr('openBtn')}</button>
       ${e.canViewTicket ? `<button class="btn btn--block" type="button" data-ticket="${e.id}">${tr('linkBtn')}</button>` : ''}
       <p class="lock">${e.canViewTicket ? 'Ссылка доступна до начала встречи.' : (e.isRegistered ? 'Ссылка откроется за 24 часа до начала встречи.' : 'Ссылка доступна только записанным участникам.')}</p>
@@ -616,7 +587,7 @@ function renderCheckin() {
     }).join('') : `<p class="muted" style="font-size:14px">${tr('rosterEmpty')}</p>`;
     return `<div class="panel">
       <div class="row" style="justify-content:space-between"><h3>${esc(e.title)}</h3><span class="badge">Код: ${esc(e.accessCode || r.accessCode)}</span></div>
-      <p class="checkin-note">Введите код подтверждения от организатора. Демо-код: 1234</p>
+      <p class="checkin-note">Введите код от организатора</p>
       ${rows}
       <div class="row" style="justify-content:flex-end"><button class="btn btn--amber" type="button" data-confirm="${e.id}">${tr('confirmEvent')}</button></div>
     </div>`;
@@ -641,18 +612,15 @@ function renderBookings() {
     return `<div class="panel">
       <div class="row" style="justify-content:space-between"><h3>${esc(e.title)}</h3><span class="status ${done ? '' : 'status--open'}">${done ? tr('attendedBtn') : tr('pending')}</span></div>
       <p class="muted" style="font-size:14px">${dateText(e.date)}, ${e.from}–${e.to}</p>
-      ${done ? '' : `<p class="checkin-note">Введите код от организатора или демо-код 1234.</p>
+      ${done ? '' : `<p class="checkin-note">Введите код от организатора</p>
         <div class="row">
           <input id="ci-${e.id}" inputmode="numeric" maxlength="4" placeholder="Код" style="max-width:180px">
           <button class="btn btn--amber" type="button" data-checkin="${e.id}">${tr('confirmAttend')}</button>
-          <button class="btn" type="button" data-demo="${e.id}">1234</button>
         </div>`}
     </div>`;
   }).join('') : `<p class="empty">${tr('notBookedYet')}</p>`;
 }
 $('#myBookings').addEventListener('click', ev => {
-  const d = ev.target.closest('[data-demo]');
-  if (d) { $('#ci-' + d.dataset.demo).value = '1234'; return; }
   const b = ev.target.closest('[data-checkin]'); if (!b) return;
   const id = Number(b.dataset.checkin);
   run(async () => {
@@ -678,7 +646,7 @@ function renderSaved() {
   $('#savedCount').textContent = `${tr('savedCountLbl')}: ${list.length}`;
 }
 function savedCard(e) {
-  const cta = e.isOwner ? `<span class="badge">${tr('ownerHint')}</span>`
+  const cta = isEnded(e) ? `<span class="status status--closed">${tr('closedEv')}</span>` : e.isOwner ? `<span class="badge">${tr('ownerHint')}</span>`
     : e.isRegistered ? `<span class="status status--open">${tr('booked')}</span>`
     : `<button class="btn btn--amber btn--block" type="button" data-signup="${e.id}" ${e.bookingOpen ? '' : 'disabled'}>${e.bookingOpen ? tr('joinBtn') : (e.isFull ? tr('noSeats') : tr('bookingClosed'))}</button>`;
   return `<div style="display:grid;gap:10px;align-content:start">${card(e)}${cta}</div>`;
