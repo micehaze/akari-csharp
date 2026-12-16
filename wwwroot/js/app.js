@@ -220,10 +220,16 @@ const posterHTML = e => `<div class="ph ph--${e.color}">${cover(e.region, e.colo
 const slots = () => [...$$('#sideLeft .slot'), ...$$('#sideRight .slot')];
 function fillSlot(slot, e) { slot.innerHTML = card(e); slot.classList.remove('is-in'); void slot.offsetWidth; slot.classList.add('is-in'); }
 const PICK_POS = [[36, 38], [64, 38], [36, 66], [64, 66]];
+const MOBILE_PICK_POS = [[27, 30], [73, 30], [27, 72], [73, 72]];
+const mobileCardHTML = e => `<div class="pick-m"><span class="pick-m__price">${priceText(e.price)}</span><h3>${esc(e.title)}</h3><p>${esc(e.description || '')}</p></div>`;
+function showMobilePicks(ring, picks) {
+  ring.innerHTML = picks.map((e, i) => `<div class="pick pick--m" data-open="${e.id}" style="--x:${MOBILE_PICK_POS[i][0]}%;--y:${MOBILE_PICK_POS[i][1]}%;animation-delay:${reduceMotion ? 0 : i * 150}ms">${mobileCardHTML(e)}</div>`).join('');
+}
 async function runAkari() {
-  ++akariRun;
-  const ring = $('#ring'), lantern = $('#lantern');
+  const run = ++akariRun;
+  const ring = $('#ring'), lantern = $('#lantern'), glow = $('.lamp-glow');
   lantern.getAnimations().forEach(an => an.cancel());
+  glow.getAnimations().forEach(an => an.cancel());
   slots().forEach(s => { s.innerHTML = ''; s.classList.remove('is-in'); });
   const pool = shuffle(S.events.filter(e => e.bookingOpen && !isEnded(e)));
   if (!pool.length) {
@@ -232,6 +238,21 @@ async function runAkari() {
     return;
   }
   const picks = pool.slice(0, 4);
+  const mobile = matchMedia('(max-width: 860px)').matches;
+  if (mobile) {
+    // Телефон: фонарь полностью гаснет, на его месте появляются карточки с названием и описанием.
+    ring.innerHTML = '';
+    if (reduceMotion) {
+      lantern.style.opacity = '0';
+      glow.style.opacity = '0';
+      showMobilePicks(ring, picks);
+      return;
+    }
+    const fade = lantern.animate([{opacity: 1}, {opacity: 0}], {duration: 3600, easing: 'ease-in', fill: 'forwards'});
+    glow.animate([{opacity: 1}, {opacity: 0}], {duration: 3600, easing: 'ease-in', fill: 'forwards'});
+    fade.onfinish = () => { if (run === akariRun) showMobilePicks(ring, picks); };
+    return;
+  }
   ring.innerHTML = picks.map((e, i) => `<div class="pick" data-open="${e.id}" style="--x:${PICK_POS[i][0]}%;--y:${PICK_POS[i][1]}%;animation-delay:${reduceMotion ? 0 : i * 180}ms">${posterHTML(e)}</div>`).join('');
   // Карточки появляются поверх фонаря, а фонарь медленно гаснет.
   lantern.animate([{opacity: 1}, {opacity: 0.12}], {duration: reduceMotion ? 0 : 4000, easing: 'ease-out', fill: 'forwards'});
