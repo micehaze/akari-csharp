@@ -316,3 +316,12 @@ input[type=range]{padding:0;min-height:auto;accent-color:var(--amber)}
   .cat{grid-template-columns:minmax(0,1fr);position:relative}
   .filters{position:absolute;top:0;right:0;width:320px;z-index:30;box-shadow:0 16px 48px rgba(0,0,0,.55);max-height:calc(100vh - 140px);overflow:auto}
 }
+
+/* Телефон: карточки с названием и описанием появляются на месте фонаря */
+@media (max-width:860px){
+  .pick--m{width:46%;height:auto;margin:0;transform:translate(-50%,-50%)}
+  .pick-m{background:var(--white);border:2px solid var(--white);border-radius:12px;box-shadow:0 3px 0 var(--ink);padding:10px;display:grid;gap:4px;color:var(--ink);text-align:left}
+  .pick-m__price{font-size:11px;color:var(--muted)}
+  .pick-m h3{font-size:14px;line-height:1.25}
+  .pick-m p{font-size:12px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+}
