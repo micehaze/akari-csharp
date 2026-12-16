@@ -346,6 +346,15 @@ public static class Events
             {
                 throw new ApiError("Мест нет");
             }
+            // Одна запись в день: собственные мероприятия организатора в правило не входят.
+            var sameDay = await tx.First(
+                @"SELECT 1 FROM bookings b JOIN events e ON e.id = b.event_id
+                   WHERE b.user_id = ? AND e.event_date = ? AND b.event_id <> ? AND e.organizer_id <> b.user_id LIMIT 1",
+                userId, (string)card["date"]!, id);
+            if (sameDay is not null)
+            {
+                throw new ApiError("В этот день у вас уже есть запись на другое мероприятие");
+            }
             await tx.Exec("INSERT INTO bookings (event_id, user_id) VALUES (?, ?)", id, userId);
         });
         await Http.JsonOut(ctx, new { ok = true });

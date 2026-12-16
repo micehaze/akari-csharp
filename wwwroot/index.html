@@ -311,6 +311,7 @@
       <button class="pill" type="button" id="admTabTypes" aria-pressed="true" data-i18n="admTabTypes">Типы локаций</button>
       <button class="pill" type="button" id="admTabPartners" aria-pressed="false" data-i18n="admTabPartners">Партнёрские площадки</button>
       <button class="pill" type="button" id="admTabQuizzes" aria-pressed="false" data-i18n="admTabQuizzes">Управление тестами</button>
+      <button class="pill" type="button" id="admTabNews" aria-pressed="false">Новости</button>
     </div>
   </div>
   <div class="wrap" style="padding-bottom:40px">
@@ -335,6 +336,25 @@
         </div>
         <div class="field"><label for="apPerk">Купон / выгода</label><input id="apPerk" maxlength="120" placeholder="Скидка 10% для групп Akari"><span class="err" id="apPerkErr"></span></div>
         <button class="btn btn--amber" type="submit" data-i18n="addPartner">Добавить площадку</button>
+      </form>
+    </div>
+    <div class="panel" id="admNews" hidden>
+      <h3>Опубликованные новости</h3>
+      <div id="admNewsList" class="field-group"></div>
+      <h3>Новая новость</h3>
+      <form id="admNewsForm" class="field-group" novalidate>
+        <div class="two-col">
+          <div class="field"><label for="anKind">Раздел</label><select id="anKind"><option value="culture">Культура</option><option value="partner">Партнёры</option></select></div>
+          <div class="field"><label for="anTag">Тег</label><input id="anTag" maxlength="30" placeholder="Например: Весна"></div>
+        </div>
+        <div class="field"><label for="anTitle">Заголовок</label><input id="anTitle" maxlength="120"></div>
+        <div class="field"><label for="anBody">Текст</label><textarea id="anBody" rows="3" maxlength="400"></textarea></div>
+        <div class="two-col">
+          <div class="field"><label for="anKey">Страна для обложки</label><select id="anKey"></select></div>
+          <div class="field"><label for="anColor">Цвет</label><select id="anColor"><option value="amber">Янтарный</option><option value="aqua">Голубой</option><option value="bubblegum">Жвачка</option><option value="lime">Лаймовый</option><option value="mint">Мятный</option><option value="pink">Розовый</option></select></div>
+        </div>
+        <span class="err" id="anErr"></span>
+        <button class="btn btn--amber" type="submit">Опубликовать новость</button>
       </form>
     </div>
     <div class="panel" id="admQuizzes" hidden>

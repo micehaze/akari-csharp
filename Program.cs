@@ -14,7 +14,7 @@ builder.WebHost.UseUrls(builder.Configuration["Urls"] ?? "http://127.0.0.1:8080"
 var app = builder.Build();
 
 // Команда администратора: dotnet Akari.dll make-admin EMAIL. Сервер при этом не запускается.
-if (args.Length > 0 && args[0] == "make-admin")
+if (args.Length > 0 && (args[0] == "make-admin" || args[0] == "create-admin"))
 {
     return await Cli.Run(args);
 }

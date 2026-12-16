@@ -25,6 +25,9 @@ public static class Api
             else if (key == "admin/venue-types") await Admin.CreateVenueType(ctx);
             else if (key == "admin/partners") await Admin.CreatePartner(ctx);
             else if (key == "admin/quizzes") await Admin.CreateQuiz(ctx);
+            else if (key == "admin/content") await Admin.CreateContent(ctx);
+            else if (parts.Length == 4 && parts[0] == "admin" && parts[1] == "content" && IsDigits(parts[2]) && parts[3] == "delete")
+                await Admin.DeleteContent(ctx, long.Parse(parts[2]));
             else if (parts.Length == 4 && parts[0] == "admin" && parts[1] == "quizzes" && IsDigits(parts[2]) && parts[3] == "delete")
                 await Admin.DeleteQuiz(ctx, long.Parse(parts[2]));
             else if (parts[0] == "events" && id is not null && parts.Length == 2)
