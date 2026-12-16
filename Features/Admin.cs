@@ -16,7 +16,7 @@ public static class Admin
         Http.RequireMethod(ctx, "POST");
         await Session.RequireAdmin(ctx);
         var label = J.S(await Http.Body(ctx), "label").Trim();
-        if (Php.Len(label) < 2 || Php.Len(label) > 30)
+        if (Compat.Len(label) < 2 || Compat.Len(label) > 30)
         {
             throw new ApiError("Название: от 2 до 30 символов");
         }
@@ -25,7 +25,7 @@ public static class Admin
         {
             throw new ApiError("Такой тип уже есть", 409);
         }
-        var code = "lt" + Php.Base36(DateTimeOffset.UtcNow.ToUnixTimeSeconds()) + RandomNumberGenerator.GetInt32(10, 100);
+        var code = "lt" + Compat.Base36(DateTimeOffset.UtcNow.ToUnixTimeSeconds()) + RandomNumberGenerator.GetInt32(10, 100);
         await sql.Exec(
             "INSERT INTO venue_types (code, label_ru, label_en, is_online, sort_order) VALUES (?, ?, ?, 0, 100)",
             code, label, label);
@@ -43,19 +43,19 @@ public static class Admin
         var addr = J.S(b, "addr").Trim();
         var perk = J.S(b, "perk").Trim();
 
-        if (Php.Len(name) < 2 || Php.Len(name) > 60)
+        if (Compat.Len(name) < 2 || Compat.Len(name) > 60)
         {
             throw new ApiError("Укажите название площадки");
         }
-        if (!Rules.HttpsPattern.IsMatch(site) || Php.Bytes(site) > 255)
+        if (!Rules.HttpsPattern.IsMatch(site) || Compat.Bytes(site) > 255)
         {
             throw new ApiError("Сайт должен начинаться с https://");
         }
-        if (Php.Len(addr) < 5 || Php.Len(addr) > 200 || !addr.Contains("Москва"))
+        if (Compat.Len(addr) < 5 || Compat.Len(addr) > 200 || !addr.Contains("Москва"))
         {
             throw new ApiError("Укажите адрес площадки в Москве");
         }
-        if (Php.Len(perk) < 3 || Php.Len(perk) > 120)
+        if (Compat.Len(perk) < 3 || Compat.Len(perk) > 120)
         {
             throw new ApiError("Опишите купон или выгоду");
         }
@@ -80,7 +80,7 @@ public static class Admin
         var b = await Http.Body(ctx);
         var title = J.S(b, "title").Trim();
         var desc = J.S(b, "desc").Trim();
-        if (Php.Len(title) < 3 || Php.Len(title) > 120)
+        if (Compat.Len(title) < 3 || Compat.Len(title) > 120)
         {
             throw new ApiError("Укажите название теста (от 3 символов)");
         }
@@ -106,7 +106,7 @@ public static class Admin
                 {
                     badge = oTitle;
                 }
-                outcomes.Add((Php.Sub(oTitle, 80), Php.Sub(text, 1000), Php.Sub(badge, 40)));
+                outcomes.Add((Compat.Sub(oTitle, 80), Compat.Sub(text, 1000), Compat.Sub(badge, 40)));
             }
         }
         if (outcomes.Count < 2)
@@ -128,7 +128,7 @@ public static class Admin
         {
             var q = qNode as JsonObject ?? new JsonObject();
             var qText = J.S(q, "text").Trim();
-            if (Php.Len(qText) < 3)
+            if (Compat.Len(qText) < 3)
             {
                 throw new ApiError("У каждого вопроса должен быть текст");
             }
@@ -144,14 +144,14 @@ public static class Admin
                         continue;
                     }
                     var index = J.I(op, "outcome");
-                    options.Add((Php.Sub(opText, 120), index >= 0 && index < outcomes.Count ? (int)index : 0));
+                    options.Add((Compat.Sub(opText, 120), index >= 0 && index < outcomes.Count ? (int)index : 0));
                 }
             }
             if (options.Count < 2)
             {
                 throw new ApiError("У каждого вопроса нужно минимум два варианта ответа");
             }
-            clean.Add((Php.Sub(qText, 200), options));
+            clean.Add((Compat.Sub(qText, 200), options));
         }
 
         var sql = await Db.Get(ctx);
@@ -159,7 +159,7 @@ public static class Admin
         {
             await tx.Exec(
                 "INSERT INTO quizzes (title, description, cover_key, color, is_custom, created_by) VALUES (?, ?, ?, ?, 1, ?)",
-                Php.Sub(title, 120), Php.Sub(desc != "" ? desc : "Авторский тест", 200), CoverKeys[0], "amber", adminId);
+                Compat.Sub(title, 120), Compat.Sub(desc != "" ? desc : "Авторский тест", 200), CoverKeys[0], "amber", adminId);
             var quizId = tx.LastId;
 
             var outcomeIds = new List<long>();

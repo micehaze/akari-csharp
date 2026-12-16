@@ -3,7 +3,7 @@ using MySqlConnector;
 
 namespace Akari.Features;
 
-/// Регистрация, вход и выход. Тексты ошибок совпадают с PHP-версией.
+/// Регистрация, вход и выход.
 public static class Auth
 {
     public static async Task Register(HttpContext ctx)
@@ -14,11 +14,11 @@ public static class Auth
         var password = J.S(b, "password");
         var name = J.S(b, "displayName").Trim();
 
-        if (Php.Bytes(email) > 255 || !Rules.EmailPattern.IsMatch(email))
+        if (Compat.Bytes(email) > 255 || !Rules.EmailPattern.IsMatch(email))
         {
             throw new ApiError("Введите email в формате name@site.ru");
         }
-        if (Php.Len(password) < 8)
+        if (Compat.Len(password) < 8)
         {
             throw new ApiError("Пароль: не менее 8 символов");
         }
@@ -87,7 +87,7 @@ public static class Auth
         }
         catch (Exception)
         {
-            // Некорректный хеш в базе считаем неверным паролем, как password_verify в PHP.
+            // Некорректный хеш в базе считаем неверным паролем.
             return false;
         }
     }

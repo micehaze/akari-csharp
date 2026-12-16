@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\hibis\\Downloads\\akari-update\\Akari.csproj": {}
+    "C:\\Users\\hibis\\Downloads\\akari-update-v3\\Akari.csproj": {}
   },
   "projects": {
-    "C:\\Users\\hibis\\Downloads\\akari-update\\Akari.csproj": {
+    "C:\\Users\\hibis\\Downloads\\akari-update-v3\\Akari.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\hibis\\Downloads\\akari-update\\Akari.csproj",
+        "projectUniqueName": "C:\\Users\\hibis\\Downloads\\akari-update-v3\\Akari.csproj",
         "projectName": "Akari",
-        "projectPath": "C:\\Users\\hibis\\Downloads\\akari-update\\Akari.csproj",
+        "projectPath": "C:\\Users\\hibis\\Downloads\\akari-update-v3\\Akari.csproj",
         "packagesPath": "C:\\Users\\hibis\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\hibis\\Downloads\\akari-update\\obj\\",
+        "outputPath": "C:\\Users\\hibis\\Downloads\\akari-update-v3\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

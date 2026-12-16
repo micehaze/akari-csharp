@@ -75,7 +75,7 @@ public static class Events
     private static async Task<EventInput> ParseInput(Sql sql, JsonObject b)
     {
         var title = J.S(b, "title").Trim();
-        if (Php.Len(title) < 10 || Php.Len(title) > 200)
+        if (Compat.Len(title) < 10 || Compat.Len(title) > 200)
         {
             throw new ApiError("Опишите мероприятие: не менее 10 символов");
         }
@@ -131,7 +131,7 @@ public static class Events
                 throw new ApiError("Выберите платформу для беседы");
             }
             link = J.S(b, "onlineLink").Trim();
-            if (!Rules.HttpsPattern.IsMatch(link) || Php.Bytes(link) > 500)
+            if (!Rules.HttpsPattern.IsMatch(link) || Compat.Bytes(link) > 500)
             {
                 throw new ApiError("Ссылка на беседу: укажите адрес, начинающийся с https://");
             }
@@ -139,7 +139,7 @@ public static class Events
         else
         {
             place = J.S(b, "place").Trim();
-            if (Php.Len(place) < 3 || Php.Len(place) > 300)
+            if (Compat.Len(place) < 3 || Compat.Len(place) > 300)
             {
                 throw new ApiError("Укажите адрес площадки в Москве");
             }
@@ -148,16 +148,16 @@ public static class Events
             {
                 mapUrl = null;
             }
-            else if (!Rules.HttpsPattern.IsMatch(mapUrl) || Php.Bytes(mapUrl) > 500)
+            else if (!Rules.HttpsPattern.IsMatch(mapUrl) || Compat.Bytes(mapUrl) > 500)
             {
                 throw new ApiError("Ссылка на карту: укажите адрес, начинающийся с https://");
             }
         }
 
         long? partnerId = null;
-        if (!online && Php.Truthy(b["partnerId"]))
+        if (!online && Compat.Truthy(b["partnerId"]))
         {
-            var pid = Php.ToLong(b["partnerId"]);
+            var pid = Compat.ToLong(b["partnerId"]);
             var partner = await sql.First("SELECT id FROM partners WHERE id = ? AND venue_type = ?", pid, type);
             if (partner is null)
             {
@@ -177,12 +177,12 @@ public static class Events
             throw new ApiError("Участников: от 3 до 6");
         }
         var tag = J.S(b, "tag").Trim();
-        if (Php.Len(tag) > 30 || tag.Contains(','))
+        if (Compat.Len(tag) > 30 || tag.Contains(','))
         {
             throw new ApiError("Тег: до 30 символов, без запятых");
         }
         var description = J.S(b, "description").Trim();
-        if (Php.Len(description) > 1000)
+        if (Compat.Len(description) > 1000)
         {
             throw new ApiError("Описание: не больше 1000 символов");
         }
@@ -480,7 +480,7 @@ public static class Events
         }
         await sql.Exec(
             "UPDATE bookings SET attended = ? WHERE event_id = ? AND user_id = ?",
-            Php.Truthy(b["attended"]) ? 1 : 0, id, userId);
+            Compat.Truthy(b["attended"]) ? 1 : 0, id, userId);
         await Http.JsonOut(ctx, new { ok = true });
     }
 
@@ -579,7 +579,7 @@ public static class Events
         {
             throw new ApiError("Оценка: от 1 до 5");
         }
-        if (Php.Len(text) > 500)
+        if (Compat.Len(text) > 500)
         {
             throw new ApiError("Отзыв: не больше 500 символов");
         }

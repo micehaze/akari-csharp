@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "+mhheNRSdu8=",
+  "dgSpecHash": "7pIqOfkYRUw=",
   "success": true,
-  "projectFilePath": "C:\\Users\\hibis\\Downloads\\akari-update\\Akari.csproj",
+  "projectFilePath": "C:\\Users\\hibis\\Downloads\\akari-update-v3\\Akari.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\hibis\\.nuget\\packages\\bcrypt.net-next\\4.0.3\\bcrypt.net-next.4.0.3.nupkg.sha512",
     "C:\\Users\\hibis\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\7.0.1\\microsoft.extensions.logging.abstractions.7.0.1.nupkg.sha512",
@@ -17,9 +17,9 @@
       "code": "NU1902",
       "level": "Warning",
       "message": "У пакета \"MySqlConnector\" 2.3.7 есть известная уязвимость https://github.com/advisories/GHSA-473q-m89c-ghf8 (уровень серьезности: средний)",
-      "projectPath": "C:\\Users\\hibis\\Downloads\\akari-update\\Akari.csproj",
+      "projectPath": "C:\\Users\\hibis\\Downloads\\akari-update-v3\\Akari.csproj",
       "warningLevel": 1,
-      "filePath": "C:\\Users\\hibis\\Downloads\\akari-update\\Akari.csproj",
+      "filePath": "C:\\Users\\hibis\\Downloads\\akari-update-v3\\Akari.csproj",
       "libraryId": "MySqlConnector",
       "targetGraphs": [
         "net8.0"
