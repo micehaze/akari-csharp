@@ -279,7 +279,8 @@ input[type=range]{padding:0;min-height:auto;accent-color:var(--amber)}
 /* Ticket and coupon */
 .tk{display:grid;gap:14px}
 .tk h2{font-size:20px}
-.tk-note{font:600 13px var(--body);background:var(--lime);padding:8px 12px;border-radius:var(--r-sm);color:#111111}
+.tk-note{font:600 13px var(--body);background:var(--lime);padding:8px 12px;border-radius:var(--r-sm);color:#000000 !important}
+.day-row{display:grid;gap:8px}
 .tk-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .tk-row span{color:var(--muted)}
 .tk-prev{font-size:12px}

@@ -89,7 +89,7 @@ public static class Rules
             ["regClosed"] = regClosed,
             ["bookingOpen"] = !isFull && !regClosed,
             ["canCancel"] = isRegistered && !isOwner && untilStart > BookingCutoffMs,
-            ["canViewTicket"] = isRegistered && (isOwner || (untilStart <= BookingCutoffMs && untilStart > 0)),
+            ["canViewTicket"] = isRegistered || isOwner,
             ["confirmed"] = r.I("confirmed") == 1,
             ["accessCode"] = isOwner ? r.S("access_code") : null,
             ["startsAt"] = start,
