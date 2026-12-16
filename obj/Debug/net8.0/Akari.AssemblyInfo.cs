@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Akari")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6f0a21f57fc02525618d3266db9356a5cdb4948c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1dea082d0dd65f993ef482c415b1b54c7d0dccc2")]
 [assembly: System.Reflection.AssemblyProductAttribute("Akari")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Akari")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
